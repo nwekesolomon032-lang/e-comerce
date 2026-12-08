@@ -1,0 +1,252 @@
+{
+  "entities": {
+    "storeSettings": {
+      "title": "Store Settings",
+      "description": "Global storefront configuration, hero campaign banner, promotional copy, and support channels.",
+      "type": "object",
+      "properties": {
+        "brandName": { "type": "string" },
+        "announcementText": { "type": "string" },
+        "announcementVisible": { "type": "boolean" },
+        "heroEyebrow": { "type": "string" },
+        "heroHeadline": { "type": "string" },
+        "heroSubtitle": { "type": "string" },
+        "heroImageUrl": { "type": "string" },
+        "heroCtaLabel": { "type": "string" },
+        "promoEyebrow": { "type": "string" },
+        "promoHeadline": { "type": "string" },
+        "promoBody": { "type": "string" },
+        "freeShippingThresholdCents": { "type": "number" },
+        "standardShippingCents": { "type": "number" },
+        "expressShippingCents": { "type": "number" },
+        "supportEmail": { "type": "string" },
+        "supportPhone": { "type": "string" },
+        "studioAddress": { "type": "string" },
+        "updatedBy": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "brandName", "announcementText", "announcementVisible", "heroEyebrow",
+        "heroHeadline", "heroSubtitle", "heroImageUrl", "heroCtaLabel",
+        "promoEyebrow", "promoHeadline", "promoBody",
+        "freeShippingThresholdCents", "standardShippingCents", "expressShippingCents",
+        "supportEmail", "supportPhone", "studioAddress", "updatedBy", "updatedAt"
+      ]
+    },
+    "storeProducts": {
+      "title": "Store Product",
+      "description": "Catalog SKU with pricing, editorial details, variants, stock counts, and gallery assets.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string" },
+        "sku": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string" },
+        "collection": { "type": "string" },
+        "priceCents": { "type": "number" },
+        "compareAtCents": { "type": "number" },
+        "shortDesc": { "type": "string" },
+        "description": { "type": "string" },
+        "materials": { "type": "string" },
+        "dimensions": { "type": "string" },
+        "images": { "type": "array", "items": { "type": "string" } },
+        "variants": { "type": "array", "items": { "type": "object" } },
+        "totalStock": { "type": "number" },
+        "badge": { "type": "string" },
+        "newArrival": { "type": "boolean" },
+        "bestSeller": { "type": "boolean" },
+        "published": { "type": "boolean" },
+        "salesCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "slug", "sku", "title", "category", "collection", "priceCents",
+        "compareAtCents", "shortDesc", "description", "materials", "dimensions",
+        "images", "variants", "totalStock", "badge", "newArrival", "bestSeller",
+        "published", "salesCount", "createdAt", "updatedAt"
+      ]
+    },
+    "storeCoupons": {
+      "title": "Store Coupon",
+      "description": "Discount code rule for cart and checkout pricing calculations.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string" },
+        "type": { "type": "string", "enum": ["percent", "fixed"] },
+        "value": { "type": "number" },
+        "minSubtotalCents": { "type": "number" },
+        "active": { "type": "boolean" },
+        "description": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "type", "value", "minSubtotalCents", "active", "description", "createdAt", "updatedAt"]
+    },
+    "storeOrders": {
+      "title": "Store Order",
+      "description": "Customer order record with itemized purchase snapshot, shipping address, payment verification status, and fulfillment state.",
+      "type": "object",
+      "properties": {
+        "customerId": { "type": "string" },
+        "customerEmail": { "type": "string" },
+        "customerName": { "type": "string" },
+        "orderNumber": { "type": "string" },
+        "items": { "type": "array", "items": { "type": "object" } },
+        "subtotalCents": { "type": "number" },
+        "discountCents": { "type": "number" },
+        "shippingCents": { "type": "number" },
+        "totalCents": { "type": "number" },
+        "couponCode": { "type": "string" },
+        "deliveryMethod": { "type": "string", "enum": ["standard", "express"] },
+        "shippingAddress": { "type": "object" },
+        "paymentStatus": { "type": "string", "enum": ["pending_payment", "paid", "failed"] },
+        "paymentProvider": { "type": "string" },
+        "paymentSessionId": { "type": "string" },
+        "fulfillmentStatus": { "type": "string", "enum": ["processing", "shipped", "delivered", "cancelled"] },
+        "trackingNumber": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "customerId", "customerEmail", "customerName", "orderNumber", "items",
+        "subtotalCents", "discountCents", "shippingCents", "totalCents",
+        "couponCode", "deliveryMethod", "shippingAddress", "paymentStatus",
+        "paymentProvider", "paymentSessionId", "fulfillmentStatus", "trackingNumber",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "storeCustomers": {
+      "title": "Customer Profile",
+      "description": "Private customer profile storing preferences, wishlist IDs, and recently viewed items.",
+      "type": "object",
+      "properties": {
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "wishlistIds": { "type": "array", "items": { "type": "string" } },
+        "recentlyViewedIds": { "type": "array", "items": { "type": "string" } },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["displayName", "email", "phone", "wishlistIds", "recentlyViewedIds", "updatedAt"]
+    },
+    "storeCustomerAddresses": {
+      "title": "Saved Customer Address",
+      "description": "Shipping address stored inside a customer's private subcollection.",
+      "type": "object",
+      "properties": {
+        "label": { "type": "string" },
+        "fullName": { "type": "string" },
+        "phone": { "type": "string" },
+        "line1": { "type": "string" },
+        "line2": { "type": "string" },
+        "city": { "type": "string" },
+        "postalCode": { "type": "string" },
+        "country": { "type": "string" },
+        "isDefault": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["label", "fullName", "phone", "line1", "line2", "city", "postalCode", "country", "isDefault", "createdAt", "updatedAt"]
+    },
+    "storeReviews": {
+      "title": "Product Review",
+      "description": "Customer-submitted product rating and review.",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string" },
+        "productTitle": { "type": "string" },
+        "userId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "rating": { "type": "number" },
+        "title": { "type": "string" },
+        "comment": { "type": "string" },
+        "verifiedPurchase": { "type": "boolean" },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["productId", "productTitle", "userId", "authorName", "rating", "title", "comment", "verifiedPurchase", "published", "createdAt"]
+    },
+    "storeSubscribers": {
+      "title": "Newsletter Subscriber",
+      "description": "Opt-in email subscriber for atelier product releases.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "consented": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "consented", "createdAt"]
+    },
+    "storeSupportTickets": {
+      "title": "Customer Support Ticket",
+      "description": "Validated support or order enquiry submitted from Contact page.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "orderNumber": { "type": "string" },
+        "subject": { "type": "string" },
+        "message": { "type": "string" },
+        "status": { "type": "string", "enum": ["new", "in_progress", "resolved"] },
+        "adminNotes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "orderNumber", "subject", "message", "status", "adminNotes", "createdAt", "updatedAt"]
+    },
+    "admins": {
+      "title": "Admin Account",
+      "description": "Authorized store administrators.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "label": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "label", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/storeSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/storeSettings" },
+      "description": "Storefront configuration at doc 'main'."
+    },
+    "/storeProducts/{productId}": {
+      "schema": { "$ref": "#/entities/storeProducts" },
+      "description": "Catalog products."
+    },
+    "/storeCoupons/{couponId}": {
+      "schema": { "$ref": "#/entities/storeCoupons" },
+      "description": "Discount coupon codes keyed by uppercase code."
+    },
+    "/storeOrders/{orderId}": {
+      "schema": { "$ref": "#/entities/storeOrders" },
+      "description": "Customer orders."
+    },
+    "/storeCustomers/{uid}": {
+      "schema": { "$ref": "#/entities/storeCustomers" },
+      "description": "Private customer preferences and wishlist."
+    },
+    "/storeCustomers/{uid}/addresses/{addressId}": {
+      "schema": { "$ref": "#/entities/storeCustomerAddresses" },
+      "description": "Customer saved delivery addresses."
+    },
+    "/storeReviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/storeReviews" },
+      "description": "Verified product reviews."
+    },
+    "/storeSubscribers/{subscriberId}": {
+      "schema": { "$ref": "#/entities/storeSubscribers" },
+      "description": "Newsletter mailing list."
+    },
+    "/storeSupportTickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/storeSupportTickets" },
+      "description": "Support requests."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/admins" },
+      "description": "Delegated admin users."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Rayband Studio — Creative & Digital Solutions",
+  "description": "Rayband Studio is a creative digital solutions agency specializing in website design, graphic design, AI automation, and video editing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
