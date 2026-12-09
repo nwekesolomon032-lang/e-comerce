@@ -10,6 +10,7 @@ import {
   User as UserIcon,
 } from 'lucide-react';
 import {Breadcrumbs} from '../components/Breadcrumbs';
+import {PopupBlockedRecovery} from '../components/PopupBlockedRecovery';
 import {ProductCard} from '../components/ProductCard';
 import {useStore} from '../context/StoreContext';
 import type {SavedCustomerAddress} from '../types/store';
@@ -22,6 +23,7 @@ export function CustomerAccountPage() {
     user,
     authReady,
     isAdmin,
+    popupBlockedNotice,
     signInWithGoogle,
     signOutUser,
     customerProfile,
@@ -109,12 +111,15 @@ export function CustomerAccountPage() {
           <button
             type="button"
             onClick={() => {
-              void signInWithGoogle().catch(() => {});
+              void signInWithGoogle({redirectTo: currentPath}).catch(() => {});
             }}
             className="mt-7 w-full bg-[#161513] py-3.5 text-xs font-medium uppercase tracking-[0.14em] text-[#F8F6F2] transition-colors hover:bg-[#1E4638]"
           >
             Continue with Google
           </button>
+          {popupBlockedNotice && (
+            <PopupBlockedRecovery authOptions={{redirectTo: currentPath}} className="mt-5" />
+          )}
           <div className="mt-5 flex flex-wrap items-center justify-center gap-4 text-xs text-[#59544C]">
             <button
               type="button"

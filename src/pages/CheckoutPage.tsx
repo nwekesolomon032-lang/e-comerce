@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import {doc, serverTimestamp, setDoc, updateDoc} from 'firebase/firestore';
 import {Breadcrumbs} from '../components/Breadcrumbs';
+import {PopupBlockedRecovery} from '../components/PopupBlockedRecovery';
 import {StudioImage} from '../components/StudioImage';
 import {useStore} from '../context/StoreContext';
 import {db, handleFirestoreError, OperationType} from '../lib/firebase';
@@ -22,6 +23,7 @@ export function CheckoutPage() {
     currentPath,
     navigate,
     user,
+    popupBlockedNotice,
     signInWithGoogle,
     cartItems,
     cartSubtotalCents,
@@ -315,19 +317,24 @@ export function CheckoutPage() {
                 1. Client Account
               </h2>
               {!user ? (
-                <div className="mt-4 flex flex-col items-start justify-between gap-4 border border-[#CFC8BA] bg-[#EFECE4] p-4 sm:flex-row sm:items-center">
-                  <p className="text-xs leading-relaxed text-[#59544C]">
-                    Sign in with Google to secure your order receipt, payment verification, and tracking updates.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      void signInWithGoogle().catch(() => {});
-                    }}
-                    className="shrink-0 bg-[#161513] px-5 py-2.5 text-xs font-medium uppercase tracking-[0.12em] text-[#F8F6F2] hover:bg-[#1E4638]"
-                  >
-                    Sign In with Google
-                  </button>
+                <div className="mt-4 space-y-4">
+                  <div className="flex flex-col items-start justify-between gap-4 border border-[#CFC8BA] bg-[#EFECE4] p-4 sm:flex-row sm:items-center">
+                    <p className="text-xs leading-relaxed text-[#59544C]">
+                      Sign in with Google to secure your order receipt, payment verification, and tracking updates.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void signInWithGoogle({redirectTo: currentPath}).catch(() => {});
+                      }}
+                      className="shrink-0 bg-[#161513] px-5 py-2.5 text-xs font-medium uppercase tracking-[0.12em] text-[#F8F6F2] hover:bg-[#1E4638]"
+                    >
+                      Sign In with Google
+                    </button>
+                  </div>
+                  {popupBlockedNotice && (
+                    <PopupBlockedRecovery authOptions={{redirectTo: currentPath}} compact />
+                  )}
                 </div>
               ) : (
                 <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">

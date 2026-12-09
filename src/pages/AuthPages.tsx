@@ -9,6 +9,7 @@ import {
   UserCheck,
 } from 'lucide-react';
 import {Breadcrumbs} from '../components/Breadcrumbs';
+import {PopupBlockedRecovery} from '../components/PopupBlockedRecovery';
 import {StudioImage} from '../components/StudioImage';
 import {useStore} from '../context/StoreContext';
 import {ASSET_ACOUSTIC, ASSET_HERO} from '../data/catalogData';
@@ -30,6 +31,7 @@ export function LoginPage() {
     user,
     authReady,
     isAdmin,
+    popupBlockedNotice,
     signInWithGoogle,
     signOutUser,
     customerOrders,
@@ -44,7 +46,7 @@ export function LoginPage() {
     setError('');
     setSubmitting(true);
     try {
-      const signedIn = await signInWithGoogle();
+      const signedIn = await signInWithGoogle({redirectTo: redirectTarget});
       if (signedIn) {
         navigate(redirectTarget);
       }
@@ -170,11 +172,18 @@ export function LoginPage() {
                 Sign in securely using your verified Google account. No separate password is required.
               </p>
 
-              {error && (
-                <div className="mt-5 flex items-start gap-2.5 border border-[#DC2626] bg-[#FEF2F2] p-3.5 text-xs text-[#991B1B]">
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                  <p>{error}</p>
-                </div>
+              {popupBlockedNotice ? (
+                <PopupBlockedRecovery
+                  authOptions={{redirectTo: redirectTarget}}
+                  className="mt-5"
+                />
+              ) : (
+                error && (
+                  <div className="mt-5 flex items-start gap-2.5 border border-[#DC2626] bg-[#FEF2F2] p-3.5 text-xs text-[#991B1B]">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <p>{error}</p>
+                  </div>
+                )
               )}
 
               <button
@@ -246,6 +255,7 @@ export function RegisterPage() {
     currentPath,
     navigate,
     user,
+    popupBlockedNotice,
     signInWithGoogle,
     updateCustomerProfile,
     subscribeNewsletter,
@@ -259,6 +269,15 @@ export function RegisterPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
+  const pendingProfile = useMemo(
+    () => ({
+      displayName: fullName.trim(),
+      phone: phone.trim(),
+      joinDispatches,
+    }),
+    [fullName, phone, joinDispatches],
+  );
+
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -269,9 +288,13 @@ export function RegisterPage() {
 
     setSubmitting(true);
     try {
-      const authedUser = user || (await signInWithGoogle());
+      const authedUser =
+        user ||
+        (await signInWithGoogle({
+          redirectTo: redirectTarget,
+          pendingProfile,
+        }));
       if (!authedUser) {
-        setError('Google authentication did not complete.');
         setSubmitting(false);
         return;
       }
@@ -380,11 +403,20 @@ export function RegisterPage() {
               </span>
             </label>
 
-            {error && (
-              <div className="flex items-start gap-2.5 border border-[#DC2626] bg-[#FEF2F2] p-3.5 text-xs text-[#991B1B]">
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                <p>{error}</p>
-              </div>
+            {popupBlockedNotice ? (
+              <PopupBlockedRecovery
+                authOptions={{
+                  redirectTo: redirectTarget,
+                  pendingProfile,
+                }}
+              />
+            ) : (
+              error && (
+                <div className="flex items-start gap-2.5 border border-[#DC2626] bg-[#FEF2F2] p-3.5 text-xs text-[#991B1B]">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <p>{error}</p>
+                </div>
+              )
             )}
 
             <button

@@ -1,7 +1,9 @@
 import React, {createContext, useCallback, useContext, useEffect, useMemo, useState} from 'react';
 import {
+  getRedirectResult,
   onAuthStateChanged,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
   type User,
 } from 'firebase/auth';
@@ -50,6 +52,66 @@ const CART_STORAGE_KEY = 'maren_atelier_cart_v1';
 const WISHLIST_STORAGE_KEY = 'maren_atelier_wishlist_v1';
 const RECENT_STORAGE_KEY = 'maren_atelier_recent_v1';
 const COUPON_STORAGE_KEY = 'maren_atelier_coupon_v1';
+const AUTH_REDIRECT_STORAGE_KEY = 'veyora_auth_redirect_v1';
+
+export interface PendingRegistrationProfile {
+  displayName: string;
+  phone: string;
+  joinDispatches: boolean;
+}
+
+export interface GoogleAuthOptions {
+  redirectTo?: string;
+  pendingProfile?: PendingRegistrationProfile;
+}
+
+interface StoredAuthRedirectPayload {
+  redirectTo?: string;
+  pendingProfile?: PendingRegistrationProfile;
+  createdAt: number;
+}
+
+function sanitizeInternalPath(raw?: string): string | undefined {
+  if (!raw || !raw.startsWith('/') || raw.startsWith('//')) return undefined;
+  return raw;
+}
+
+function readPendingRedirectPayload(): StoredAuthRedirectPayload | null {
+  try {
+    const raw = sessionStorage.getItem(AUTH_REDIRECT_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as StoredAuthRedirectPayload;
+    if (!parsed || typeof parsed.createdAt !== 'number') return null;
+    if (Date.now() - parsed.createdAt > 1000 * 60 * 30) {
+      sessionStorage.removeItem(AUTH_REDIRECT_STORAGE_KEY);
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function savePendingRedirectPayload(options?: GoogleAuthOptions) {
+  try {
+    const payload: StoredAuthRedirectPayload = {
+      redirectTo: sanitizeInternalPath(options?.redirectTo),
+      pendingProfile: options?.pendingProfile,
+      createdAt: Date.now(),
+    };
+    sessionStorage.setItem(AUTH_REDIRECT_STORAGE_KEY, JSON.stringify(payload));
+  } catch {
+    // Ignore storage unavailability
+  }
+}
+
+function clearPendingRedirectPayload() {
+  try {
+    sessionStorage.removeItem(AUTH_REDIRECT_STORAGE_KEY);
+  } catch {
+    // Ignore
+  }
+}
 
 interface StoreContextValue {
   currentPath: string;
@@ -57,7 +119,10 @@ interface StoreContextValue {
   user: User | null;
   authReady: boolean;
   isAdmin: boolean;
-  signInWithGoogle: () => Promise<User | null>;
+  popupBlockedNotice: boolean;
+  clearPopupBlockedNotice: () => void;
+  signInWithGoogle: (options?: GoogleAuthOptions) => Promise<User | null>;
+  signInWithGoogleRedirect: (options?: GoogleAuthOptions) => Promise<void>;
   signOutUser: () => Promise<void>;
 
   settings: StoreSettings;
@@ -158,6 +223,11 @@ export function StoreProvider({children}: {children: React.ReactNode}) {
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [delegatedAdmin, setDelegatedAdmin] = useState(false);
+  const [popupBlockedNotice, setPopupBlockedNotice] = useState(false);
+
+  const clearPopupBlockedNotice = useCallback(() => {
+    setPopupBlockedNotice(false);
+  }, []);
 
   const [settings, setSettings] = useState<StoreSettings>(DEFAULT_STORE_SETTINGS);
   const [firestoreProducts, setFirestoreProducts] = useState<StoreProduct[] | null>(null);
@@ -203,6 +273,7 @@ export function StoreProvider({children}: {children: React.ReactNode}) {
     const target = to.startsWith('/') ? to : `/${to}`;
     window.history.pushState({}, '', target);
     setCurrentPath(target);
+    setPopupBlockedNotice(false);
     window.scrollTo({top: 0, behavior: 'smooth'});
   }, []);
 
@@ -236,28 +307,98 @@ export function StoreProvider({children}: {children: React.ReactNode}) {
     return isBootstrappedAdminEmail(user.email) || delegatedAdmin;
   }, [user, delegatedAdmin]);
 
-  // Auth listener
+  // Auth & redirect result listener
   useEffect(() => {
+    let active = true;
+
+    const finalizePendingRedirect = async (authedUser: User) => {
+      const pending = readPendingRedirectPayload();
+      if (!pending) return;
+      clearPendingRedirectPayload();
+
+      if (pending.pendingProfile) {
+        try {
+          await setDoc(doc(db, 'storeCustomers', authedUser.uid), {
+            displayName: (pending.pendingProfile.displayName || authedUser.displayName || '').slice(0, 120),
+            email: (authedUser.email || '').slice(0, 160),
+            phone: (pending.pendingProfile.phone || '').slice(0, 40),
+            wishlistIds: readStorage<string[]>(WISHLIST_STORAGE_KEY, []).slice(0, 100),
+            recentlyViewedIds: readStorage<string[]>(RECENT_STORAGE_KEY, []).slice(0, 20),
+            updatedAt: serverTimestamp(),
+          });
+          if (pending.pendingProfile.joinDispatches && authedUser.email) {
+            const subId = `sub-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+            await setDoc(doc(db, 'storeSubscribers', subId), {
+              email: authedUser.email.trim().toLowerCase().slice(0, 160),
+              consented: true,
+              createdAt: serverTimestamp(),
+            });
+          }
+        } catch (err) {
+          console.error('Failed saving onboarding profile after redirect:', err);
+        }
+      }
+
+      if (pending.redirectTo && typeof window !== 'undefined') {
+        const current = window.location.pathname + window.location.search;
+        if (current !== pending.redirectTo) {
+          window.history.replaceState({}, '', pending.redirectTo);
+          setCurrentPath(pending.redirectTo);
+        }
+      }
+      if (active) {
+        showToast('Signed in with Google');
+      }
+    };
+
+    getRedirectResult(auth)
+      .then((res) => {
+        if (res?.user) {
+          void finalizePendingRedirect(res.user);
+        }
+      })
+      .catch((err) => {
+        clearPendingRedirectPayload();
+        const code =
+          typeof err === 'object' && err !== null && 'code' in err
+            ? String((err as {code: unknown}).code)
+            : '';
+        if (code === 'auth/unauthorized-domain') {
+          const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+          showToast(
+            `Domain "${host}" is not authorized in Firebase Authentication → Settings → Authorized domains.`,
+          );
+        } else if (code && code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
+          console.error('Redirect sign-in error:', code, err);
+        }
+      });
+
     const unsub = onAuthStateChanged(auth, async (nextUser) => {
+      if (!active) return;
       setUser(nextUser);
       if (nextUser) {
+        setPopupBlockedNotice(false);
         if (isBootstrappedAdminEmail(nextUser.email)) {
           setDelegatedAdmin(true);
         } else {
           try {
             const adminSnap = await getDoc(doc(db, 'admins', nextUser.uid));
-            setDelegatedAdmin(adminSnap.exists());
+            if (active) setDelegatedAdmin(adminSnap.exists());
           } catch {
-            setDelegatedAdmin(false);
+            if (active) setDelegatedAdmin(false);
           }
         }
+        void finalizePendingRedirect(nextUser);
       } else {
         setDelegatedAdmin(false);
       }
-      setAuthReady(true);
+      if (active) setAuthReady(true);
     });
-    return () => unsub();
-  }, []);
+    return () => {
+      active = false;
+      unsub();
+    };
+  }, [showToast]);
 
   // Global Store Settings listener
   useEffect(() => {
@@ -550,37 +691,90 @@ export function StoreProvider({children}: {children: React.ReactNode}) {
     return INITIAL_STORE_PRODUCTS;
   }, [adminProducts]);
 
-  const signInWithGoogle = useCallback(async () => {
-    try {
-      const cred = await signInWithPopup(auth, googleProvider);
-      return cred.user;
-    } catch (err) {
-      const code =
-        typeof err === 'object' && err !== null && 'code' in err
-          ? String((err as {code: unknown}).code)
-          : '';
-      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
-        showToast('Google sign-in was cancelled.');
-        return null;
-      }
-      if (code === 'auth/popup-blocked') {
-        const msg = 'Browser blocked the sign-in popup. Allow popups for this site and try again.';
+  const signInWithGoogleRedirect = useCallback(
+    async (options?: GoogleAuthOptions) => {
+      const fallbackPath =
+        typeof window !== 'undefined' ? window.location.pathname + window.location.search : '/';
+      savePendingRedirectPayload({
+        ...options,
+        redirectTo: options?.redirectTo || fallbackPath,
+      });
+      setPopupBlockedNotice(false);
+      try {
+        await signInWithRedirect(auth, googleProvider);
+      } catch (err) {
+        clearPendingRedirectPayload();
+        const code =
+          typeof err === 'object' && err !== null && 'code' in err
+            ? String((err as {code: unknown}).code)
+            : '';
+        if (code === 'auth/unauthorized-domain') {
+          const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+          const msg = `Domain "${host}" is not authorized in Firebase Console → Authentication → Settings → Authorized domains.`;
+          showToast(msg);
+          throw new Error(msg);
+        }
+        const msg = err instanceof Error ? err.message : 'Unable to start Google redirect sign-in.';
         showToast(msg);
         throw new Error(msg);
       }
-      if (code === 'auth/unauthorized-domain') {
-        const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
-        const msg = `Domain "${host}" is not authorized in Firebase Console → Authentication → Settings → Authorized domains.`;
-        showToast(msg);
-        throw new Error(msg);
+    },
+    [showToast],
+  );
+
+  const signInWithGoogle = useCallback(
+    async (options?: GoogleAuthOptions) => {
+      setPopupBlockedNotice(false);
+      try {
+        const cred = await signInWithPopup(auth, googleProvider);
+        return cred.user;
+      } catch (err) {
+        const code =
+          typeof err === 'object' && err !== null && 'code' in err
+            ? String((err as {code: unknown}).code)
+            : '';
+        if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+          showToast('Google sign-in was cancelled.');
+          return null;
+        }
+        if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+          const isEmbeddedIframe = (() => {
+            try {
+              return typeof window !== 'undefined' && window.self !== window.top;
+            } catch {
+              return true;
+            }
+          })();
+
+          if (!isEmbeddedIframe) {
+            showToast('Popup blocked by browser — continuing via Google redirect...');
+            await signInWithGoogleRedirect(options);
+            return null;
+          }
+
+          setPopupBlockedNotice(true);
+          const msg =
+            'Browser blocked the sign-in popup inside the embedded view. Open this page in a new tab or allow popups for this site.';
+          showToast(msg);
+          throw new Error(msg);
+        }
+        if (code === 'auth/unauthorized-domain') {
+          const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+          const msg = `Domain "${host}" is not authorized in Firebase Console → Authentication → Settings → Authorized domains.`;
+          showToast(msg);
+          throw new Error(msg);
+        }
+        const fallback = err instanceof Error ? err.message : 'Unable to complete Google sign-in.';
+        showToast(fallback);
+        throw new Error(fallback);
       }
-      const fallback = err instanceof Error ? err.message : 'Unable to complete Google sign-in.';
-      showToast(fallback);
-      throw new Error(fallback);
-    }
-  }, [showToast]);
+    },
+    [showToast, signInWithGoogleRedirect],
+  );
 
   const signOutUser = useCallback(async () => {
+    clearPendingRedirectPayload();
+    setPopupBlockedNotice(false);
     await signOut(auth);
   }, []);
 
@@ -1064,7 +1258,10 @@ export function StoreProvider({children}: {children: React.ReactNode}) {
     user,
     authReady,
     isAdmin,
+    popupBlockedNotice,
+    clearPopupBlockedNotice,
     signInWithGoogle,
+    signInWithGoogleRedirect,
     signOutUser,
     settings,
     products,

@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import {Breadcrumbs} from '../components/Breadcrumbs';
+import {PopupBlockedRecovery} from '../components/PopupBlockedRecovery';
 import {ProductCard} from '../components/ProductCard';
 import {StudioImage} from '../components/StudioImage';
 import {useStore} from '../context/StoreContext';
@@ -24,6 +25,7 @@ interface ProductDetailPageProps {
 
 export function ProductDetailPage({slug}: ProductDetailPageProps) {
   const {
+    currentPath,
     products,
     navigate,
     addToCart,
@@ -34,6 +36,7 @@ export function ProductDetailPage({slug}: ProductDetailPageProps) {
     publishedReviews,
     submitProductReview,
     user,
+    popupBlockedNotice,
     signInWithGoogle,
   } = useStore();
 
@@ -458,12 +461,19 @@ export function ProductDetailPage({slug}: ProductDetailPageProps) {
                   <button
                     type="button"
                     onClick={() => {
-                      void signInWithGoogle().catch(() => {});
+                      void signInWithGoogle({redirectTo: currentPath}).catch(() => {});
                     }}
                     className="mt-4 bg-[#161513] px-5 py-2.5 text-xs font-medium uppercase tracking-[0.12em] text-[#F8F6F2] hover:bg-[#1E4638]"
                   >
                     Sign In to Review
                   </button>
+                  {popupBlockedNotice && (
+                    <PopupBlockedRecovery
+                      authOptions={{redirectTo: currentPath}}
+                      compact
+                      className="mt-4"
+                    />
+                  )}
                 </div>
               ) : (
                 <form onSubmit={handleReviewSubmit} className="mt-4 space-y-4">

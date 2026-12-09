@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import {doc, getDoc, serverTimestamp, updateDoc} from 'firebase/firestore';
 import {Breadcrumbs} from '../components/Breadcrumbs';
+import {PopupBlockedRecovery} from '../components/PopupBlockedRecovery';
 import {StudioImage} from '../components/StudioImage';
 import {useStore} from '../context/StoreContext';
 import {db} from '../lib/firebase';
@@ -22,6 +23,7 @@ export function OrderConfirmationPage() {
     navigate,
     user,
     authReady,
+    popupBlockedNotice,
     signInWithGoogle,
     clearCart,
     customerOrders,
@@ -162,11 +164,16 @@ export function OrderConfirmationPage() {
           </p>
           <button
             type="button"
-            onClick={() => void signInWithGoogle()}
+            onClick={() => {
+              void signInWithGoogle({redirectTo: currentPath}).catch(() => {});
+            }}
             className="mt-6 bg-[#161513] px-7 py-3.5 text-xs font-medium uppercase tracking-[0.14em] text-[#F8F6F2] hover:bg-[#1E4638]"
           >
             Continue with Google
           </button>
+          {popupBlockedNotice && (
+            <PopupBlockedRecovery authOptions={{redirectTo: currentPath}} className="mt-5" />
+          )}
         </div>
       </div>
     );

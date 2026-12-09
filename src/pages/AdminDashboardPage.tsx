@@ -17,6 +17,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
+import {PopupBlockedRecovery} from '../components/PopupBlockedRecovery';
 import {StudioImage} from '../components/StudioImage';
 import {useStore} from '../context/StoreContext';
 import {
@@ -47,6 +48,7 @@ export function AdminDashboardPage() {
     user,
     authReady,
     isAdmin,
+    popupBlockedNotice,
     signInWithGoogle,
     signOutUser,
     navigate,
@@ -170,12 +172,15 @@ export function AdminDashboardPage() {
           <button
             type="button"
             onClick={() => {
-              void signInWithGoogle().catch(() => {});
+              void signInWithGoogle({redirectTo: '/admin'}).catch(() => {});
             }}
             className="mt-6 w-full bg-[#161513] py-3.5 text-xs font-medium uppercase tracking-[0.14em] text-[#F8F6F2] hover:bg-[#1E4638]"
           >
             Sign In with Google
           </button>
+          {popupBlockedNotice && (
+            <PopupBlockedRecovery authOptions={{redirectTo: '/admin'}} className="mt-5" />
+          )}
         </div>
       </div>
     );
@@ -196,7 +201,7 @@ export function AdminDashboardPage() {
             <button
               type="button"
               onClick={() => {
-                void signInWithGoogle().catch(() => {});
+                void signInWithGoogle({redirectTo: '/admin'}).catch(() => {});
               }}
               className="bg-[#161513] px-5 py-2.5 text-xs uppercase tracking-[0.12em] text-[#F8F6F2]"
             >
@@ -210,6 +215,9 @@ export function AdminDashboardPage() {
               Customer Account
             </button>
           </div>
+          {popupBlockedNotice && (
+            <PopupBlockedRecovery authOptions={{redirectTo: '/admin'}} className="mt-5" />
+          )}
         </div>
       </div>
     );
