@@ -11,9 +11,11 @@ import {
   Truck,
   X,
 } from 'lucide-react';
+import {Breadcrumbs} from '../components/Breadcrumbs';
 import {ProductCard} from '../components/ProductCard';
 import {StudioImage} from '../components/StudioImage';
 import {useStore} from '../context/StoreContext';
+import {STORE_COLLECTIONS} from '../data/catalogData';
 import {formatMoneyExact, formatTimestamp} from '../utils/currency';
 
 interface ProductDetailPageProps {
@@ -36,7 +38,7 @@ export function ProductDetailPage({slug}: ProductDetailPageProps) {
   } = useStore();
 
   const product = useMemo(
-    () => products.find((p) => p.slug === slug) || products[0],
+    () => products.find((p) => p.slug === slug),
     [products, slug],
   );
 
@@ -138,19 +140,31 @@ export function ProductDetailPage({slug}: ProductDetailPageProps) {
     }
   };
 
+  const collectionSlug =
+    STORE_COLLECTIONS.find((c) => c.name === product.collection)?.id || 'atelier-editions';
+
   return (
     <div className="mx-auto max-w-[1380px] px-5 py-10 sm:px-8 lg:py-14">
       {/* Breadcrumb */}
-      <div className="mb-8 flex items-center justify-between border-b border-[#E2DDD3] pb-4 text-xs text-[#59544C]">
-        <button
-          type="button"
-          onClick={() => navigate('/shop')}
-          className="inline-flex items-center gap-1.5 hover:text-[#161513]"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          <span>Back to Catalog</span>
-        </button>
-        <span className="font-mono uppercase tracking-[0.12em]">{product.sku}</span>
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-3 border-b border-[#E2DDD3] pb-4">
+        <Breadcrumbs
+          items={[
+            {label: 'Shop', to: '/shop'},
+            {label: product.collection, to: `/collections/${collectionSlug}`},
+            {label: product.title},
+          ]}
+        />
+        <div className="flex items-center gap-4 text-xs text-[#59544C]">
+          <button
+            type="button"
+            onClick={() => navigate('/shop')}
+            className="inline-flex items-center gap-1.5 hover:text-[#161513]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Back to Catalog</span>
+          </button>
+          <span className="font-mono uppercase tracking-[0.12em]">{product.sku}</span>
+        </div>
       </div>
 
       {/* Main Split Product Layout (Sticky Gallery Left + Contiguous Purchase Module Right) */}
@@ -443,7 +457,9 @@ export function ProductDetailPage({slug}: ProductDetailPageProps) {
                   </p>
                   <button
                     type="button"
-                    onClick={() => void signInWithGoogle()}
+                    onClick={() => {
+                      void signInWithGoogle().catch(() => {});
+                    }}
                     className="mt-4 bg-[#161513] px-5 py-2.5 text-xs font-medium uppercase tracking-[0.12em] text-[#F8F6F2] hover:bg-[#1E4638]"
                   >
                     Sign In to Review

@@ -33,7 +33,7 @@ export function ProductCard({product}: ProductCardProps) {
       <div className="relative aspect-[4/3] w-full overflow-hidden border border-[#E2DDD3] bg-[#EFECE4]">
         <button
           type="button"
-          onClick={() => navigate(`/product/${product.slug}`)}
+          onClick={() => navigate(`/products/${product.slug}`)}
           className="block h-full w-full text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E4638]"
           aria-label={`View ${product.title}`}
         >
@@ -92,7 +92,7 @@ export function ProductCard({product}: ProductCardProps) {
 
           <button
             type="button"
-            onClick={() => navigate(`/product/${product.slug}`)}
+            onClick={() => navigate(`/products/${product.slug}`)}
             className="mt-1 block text-left text-[15px] font-semibold leading-snug text-[#161513] transition-colors hover:text-[#8B5E34]"
           >
             {product.title}

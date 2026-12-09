@@ -6,12 +6,23 @@ import {Navbar} from './components/Navbar';
 import {StoreProvider, useStore} from './context/StoreContext';
 import {AboutPage, ContactPage, PolicyPage} from './pages/AboutAndInfoPages';
 import {AdminDashboardPage} from './pages/AdminDashboardPage';
+import {LoginPage, RegisterPage} from './pages/AuthPages';
+import {BestSellersPage} from './pages/BestSellersPage';
 import {CartPage} from './pages/CartPage';
 import {CheckoutPage} from './pages/CheckoutPage';
+import {CollectionDetailPage} from './pages/CollectionDetailPage';
+import {CollectionsPage} from './pages/CollectionsPage';
 import {CustomerAccountPage} from './pages/CustomerAccountPage';
+import {FaqPage} from './pages/FaqPage';
 import {HomePage} from './pages/HomePage';
+import {NewArrivalsPage} from './pages/NewArrivalsPage';
+import {NotFoundPage} from './pages/NotFoundPage';
+import {OrderConfirmationPage} from './pages/OrderConfirmationPage';
 import {ProductDetailPage} from './pages/ProductDetailPage';
+import {SearchPage} from './pages/SearchPage';
 import {ShopPage} from './pages/ShopPage';
+import {TrackOrderPage} from './pages/TrackOrderPage';
+import {WishlistPage} from './pages/WishlistPage';
 
 function StorefrontShell() {
   const {currentPath, toastMessage} = useStore();
@@ -20,23 +31,46 @@ function StorefrontShell() {
   const renderPage = () => {
     if (pathname === '/') return <HomePage />;
     if (pathname === '/shop') return <ShopPage mode="all" />;
-    if (pathname === '/collections') return <ShopPage mode="collections" />;
-    if (pathname === '/new-arrivals') return <ShopPage mode="new-arrivals" />;
-    if (pathname === '/best-sellers') return <ShopPage mode="best-sellers" />;
-    if (pathname.startsWith('/product/')) {
-      const slug = pathname.slice('/product/'.length);
+    if (pathname === '/new-arrivals') return <NewArrivalsPage />;
+    if (pathname === '/best-sellers') return <BestSellersPage />;
+    if (pathname === '/collections') return <CollectionsPage />;
+    if (pathname.startsWith('/collections/')) {
+      const slug = decodeURIComponent(pathname.slice('/collections/'.length));
+      if (!slug || slug.includes('/')) return <NotFoundPage />;
+      return <CollectionDetailPage slug={slug} />;
+    }
+    if (pathname.startsWith('/products/')) {
+      const slug = decodeURIComponent(pathname.slice('/products/'.length));
+      if (!slug || slug.includes('/')) return <NotFoundPage />;
       return <ProductDetailPage slug={slug} />;
     }
+    if (pathname.startsWith('/product/')) {
+      const slug = decodeURIComponent(pathname.slice('/product/'.length));
+      if (!slug || slug.includes('/')) return <NotFoundPage />;
+      return <ProductDetailPage slug={slug} />;
+    }
+    if (pathname === '/search') return <SearchPage />;
+    if (pathname === '/wishlist') return <WishlistPage />;
     if (pathname === '/cart') return <CartPage />;
     if (pathname === '/checkout') return <CheckoutPage />;
+    if (pathname === '/order-confirmation') return <OrderConfirmationPage />;
     if (pathname === '/about') return <AboutPage />;
     if (pathname === '/contact') return <ContactPage />;
+    if (pathname === '/faq') return <FaqPage />;
+    if (pathname === '/login') return <LoginPage />;
+    if (pathname === '/register') return <RegisterPage />;
     if (pathname === '/account') return <CustomerAccountPage />;
-    if (pathname === '/admin') return <AdminDashboardPage />;
-    if (pathname === '/shipping-returns') return <PolicyPage type="shipping" />;
-    if (pathname === '/privacy') return <PolicyPage type="privacy" />;
+    if (pathname === '/track-order') return <TrackOrderPage />;
+    if (pathname === '/privacy-policy' || pathname === '/privacy') {
+      return <PolicyPage type="privacy" />;
+    }
     if (pathname === '/terms') return <PolicyPage type="terms" />;
-    return <HomePage />;
+    if (pathname === '/shipping-policy' || pathname === '/shipping-returns') {
+      return <PolicyPage type="shipping" />;
+    }
+    if (pathname === '/returns-policy') return <PolicyPage type="returns" />;
+    if (pathname === '/admin') return <AdminDashboardPage />;
+    return <NotFoundPage />;
   };
 
   return (

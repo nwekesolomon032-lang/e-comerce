@@ -551,9 +551,34 @@ export function StoreProvider({children}: {children: React.ReactNode}) {
   }, [adminProducts]);
 
   const signInWithGoogle = useCallback(async () => {
-    const cred = await signInWithPopup(auth, googleProvider);
-    return cred.user;
-  }, []);
+    try {
+      const cred = await signInWithPopup(auth, googleProvider);
+      return cred.user;
+    } catch (err) {
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as {code: unknown}).code)
+          : '';
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        showToast('Google sign-in was cancelled.');
+        return null;
+      }
+      if (code === 'auth/popup-blocked') {
+        const msg = 'Browser blocked the sign-in popup. Allow popups for this site and try again.';
+        showToast(msg);
+        throw new Error(msg);
+      }
+      if (code === 'auth/unauthorized-domain') {
+        const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+        const msg = `Domain "${host}" is not authorized in Firebase Console → Authentication → Settings → Authorized domains.`;
+        showToast(msg);
+        throw new Error(msg);
+      }
+      const fallback = err instanceof Error ? err.message : 'Unable to complete Google sign-in.';
+      showToast(fallback);
+      throw new Error(fallback);
+    }
+  }, [showToast]);
 
   const signOutUser = useCallback(async () => {
     await signOut(auth);

@@ -195,7 +195,7 @@ export function HomePage() {
               <button
                 key={col.id}
                 type="button"
-                onClick={() => navigate(`/shop?collection=${encodeURIComponent(col.name)}`)}
+                onClick={() => navigate(`/collections/${col.id}`)}
                 className="group flex flex-col border border-[#D4CEC2] bg-[#F8F6F2] text-left transition-colors hover:border-[#161513]"
               >
                 <div className="aspect-[16/10] w-full overflow-hidden border-b border-[#E2DDD3]">

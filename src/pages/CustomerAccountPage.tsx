@@ -9,6 +9,7 @@ import {
   Trash2,
   User as UserIcon,
 } from 'lucide-react';
+import {Breadcrumbs} from '../components/Breadcrumbs';
 import {ProductCard} from '../components/ProductCard';
 import {useStore} from '../context/StoreContext';
 import type {SavedCustomerAddress} from '../types/store';
@@ -95,7 +96,8 @@ export function CustomerAccountPage() {
 
   if (!user) {
     return (
-      <div className="mx-auto max-w-[540px] px-5 py-20">
+      <div className="mx-auto max-w-[580px] px-5 py-14 sm:py-20">
+        <Breadcrumbs items={[{label: 'Client Account'}]} className="mb-8" />
         <div className="border border-[#E2DDD3] bg-white p-8 text-center sm:p-10">
           <UserIcon className="mx-auto h-10 w-10 text-[#8B5E34]" />
           <h1 className="mt-4 font-serif text-3xl font-medium text-[#161513]">
@@ -106,11 +108,30 @@ export function CustomerAccountPage() {
           </p>
           <button
             type="button"
-            onClick={() => void signInWithGoogle()}
+            onClick={() => {
+              void signInWithGoogle().catch(() => {});
+            }}
             className="mt-7 w-full bg-[#161513] py-3.5 text-xs font-medium uppercase tracking-[0.14em] text-[#F8F6F2] transition-colors hover:bg-[#1E4638]"
           >
             Continue with Google
           </button>
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-4 text-xs text-[#59544C]">
+            <button
+              type="button"
+              onClick={() => navigate('/login?redirect=/account')}
+              className="underline hover:text-[#161513]"
+            >
+              Client Sign In Page
+            </button>
+            <span className="text-[#CFC8BA]">·</span>
+            <button
+              type="button"
+              onClick={() => navigate('/register?redirect=/account')}
+              className="underline hover:text-[#161513]"
+            >
+              New Client Onboarding
+            </button>
+          </div>
           {wishlistedProducts.length > 0 && (
             <p className="mt-4 text-xs text-[#8B8478]">
               You currently have {wishlistedProducts.length} saved item{wishlistedProducts.length > 1 ? 's' : ''} in this browser.
@@ -150,6 +171,7 @@ export function CustomerAccountPage() {
 
   return (
     <div className="mx-auto max-w-[1380px] px-5 py-12 sm:px-8 lg:py-16">
+      <Breadcrumbs items={[{label: 'My Account'}]} className="mb-6" />
       {/* Account Header */}
       <div className="flex flex-col justify-between gap-4 border-b border-[#E2DDD3] pb-6 sm:flex-row sm:items-end">
         <div>
@@ -318,11 +340,37 @@ export function CustomerAccountPage() {
                     ))}
                   </div>
 
-                  {ord.trackingNumber && (
-                    <p className="mt-4 border-t border-[#EFECE4] pt-3 font-mono text-xs text-[#1E4638]">
-                      Carrier Tracking: {ord.trackingNumber}
-                    </p>
-                  )}
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#EFECE4] pt-4">
+                    <span className="font-mono text-xs text-[#59544C]">
+                      {ord.trackingNumber
+                        ? `Carrier Tracking: ${ord.trackingNumber}`
+                        : 'Awaiting courier scan'}
+                    </span>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          navigate(
+                            `/track-order?order=${encodeURIComponent(ord.orderNumber)}`,
+                          )
+                        }
+                        className="border border-[#161513] px-3.5 py-1.5 text-[11px] font-medium uppercase tracking-[0.1em] text-[#161513] hover:bg-[#EFECE4]"
+                      >
+                        Track Shipment
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          navigate(
+                            `/order-confirmation?order_id=${encodeURIComponent(ord.id)}`,
+                          )
+                        }
+                        className="border border-[#CFC8BA] px-3.5 py-1.5 text-[11px] font-medium uppercase tracking-[0.1em] text-[#59544C] hover:border-[#161513] hover:text-[#161513]"
+                      >
+                        View Receipt
+                      </button>
+                    </div>
+                  </div>
                 </div>
               ))
             )}
@@ -350,6 +398,7 @@ export function CustomerAccountPage() {
                   <input
                     type="text"
                     required
+                    maxLength={60}
                     value={addrForm.label}
                     onChange={(e) => setAddrForm({...addrForm, label: e.target.value})}
                     className="mt-1 h-10 w-full border border-[#CFC8BA] px-3 text-sm"
@@ -360,6 +409,8 @@ export function CustomerAccountPage() {
                   <input
                     type="text"
                     required
+                    minLength={2}
+                    maxLength={120}
                     value={addrForm.fullName}
                     onChange={(e) => setAddrForm({...addrForm, fullName: e.target.value})}
                     className="mt-1 h-10 w-full border border-[#CFC8BA] px-3 text-sm"
@@ -370,6 +421,7 @@ export function CustomerAccountPage() {
                   <input
                     type="tel"
                     required
+                    maxLength={40}
                     value={addrForm.phone}
                     onChange={(e) => setAddrForm({...addrForm, phone: e.target.value})}
                     className="mt-1 h-10 w-full border border-[#CFC8BA] px-3 text-sm"
@@ -380,6 +432,8 @@ export function CustomerAccountPage() {
                   <input
                     type="text"
                     required
+                    minLength={2}
+                    maxLength={80}
                     value={addrForm.country}
                     onChange={(e) => setAddrForm({...addrForm, country: e.target.value})}
                     className="mt-1 h-10 w-full border border-[#CFC8BA] px-3 text-sm"
@@ -390,6 +444,8 @@ export function CustomerAccountPage() {
                   <input
                     type="text"
                     required
+                    minLength={3}
+                    maxLength={180}
                     value={addrForm.line1}
                     onChange={(e) => setAddrForm({...addrForm, line1: e.target.value})}
                     className="mt-1 h-10 w-full border border-[#CFC8BA] px-3 text-sm"
@@ -400,6 +456,8 @@ export function CustomerAccountPage() {
                   <input
                     type="text"
                     required
+                    minLength={2}
+                    maxLength={100}
                     value={addrForm.city}
                     onChange={(e) => setAddrForm({...addrForm, city: e.target.value})}
                     className="mt-1 h-10 w-full border border-[#CFC8BA] px-3 text-sm"
@@ -410,6 +468,8 @@ export function CustomerAccountPage() {
                   <input
                     type="text"
                     required
+                    minLength={2}
+                    maxLength={30}
                     value={addrForm.postalCode}
                     onChange={(e) => setAddrForm({...addrForm, postalCode: e.target.value})}
                     className="mt-1 h-10 w-full border border-[#CFC8BA] px-3 font-mono text-sm"

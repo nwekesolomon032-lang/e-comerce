@@ -68,6 +68,7 @@ export function AdminDashboardPage() {
     deleteReview,
     updateSupportTicket,
     deleteSubscriber,
+    showToast,
   } = useStore();
 
   const [tab, setTab] = useState<AdminTab>('overview');
@@ -168,7 +169,9 @@ export function AdminDashboardPage() {
           </p>
           <button
             type="button"
-            onClick={() => void signInWithGoogle()}
+            onClick={() => {
+              void signInWithGoogle().catch(() => {});
+            }}
             className="mt-6 w-full bg-[#161513] py-3.5 text-xs font-medium uppercase tracking-[0.14em] text-[#F8F6F2] hover:bg-[#1E4638]"
           >
             Sign In with Google
@@ -192,7 +195,9 @@ export function AdminDashboardPage() {
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <button
               type="button"
-              onClick={() => void signInWithGoogle()}
+              onClick={() => {
+                void signInWithGoogle().catch(() => {});
+              }}
               className="bg-[#161513] px-5 py-2.5 text-xs uppercase tracking-[0.12em] text-[#F8F6F2]"
             >
               Switch Google Account
@@ -256,13 +261,15 @@ export function AdminDashboardPage() {
 
   const handleProductImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
     setProdUploading(true);
     try {
       const compressed = await compressProductImageFile(file);
       setProdImages((prev) => [compressed.dataUrl, ...prev].slice(0, 4));
+      showToast('Studio image compressed and attached');
     } catch (err) {
-      console.error(err);
+      showToast(err instanceof Error ? err.message : 'Unable to process image upload.');
     } finally {
       setProdUploading(false);
     }
@@ -270,59 +277,80 @@ export function AdminDashboardPage() {
 
   const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (prodTitle.trim().length < 2 || prodSku.trim().length < 2) {
+      showToast('Product title and SKU must each be at least 2 characters.');
+      return;
+    }
     const id = editingId || `prod-${slugifyText(prodTitle)}-${Date.now().toString().slice(-4)}`;
     const priceCents = Math.max(100, Math.round(Number(prodPriceDollars || 0) * 100));
     const compareAtCents = Math.max(0, Math.round(Number(prodCompareDollars || 0) * 100));
     const totalStock = prodVariants.reduce((sum, v) => sum + Math.max(0, Number(v.stock || 0)), 0);
 
-    await saveStoreProduct(
-      {
-        id,
-        slug: slugifyText(prodTitle) || id,
-        sku: prodSku.trim() || 'VY-00',
-        title: prodTitle.trim(),
-        category: prodCategory,
-        collection: prodCollection,
-        priceCents,
-        compareAtCents,
-        shortDesc: prodShortDesc.trim(),
-        description: prodDesc.trim(),
-        materials: prodMaterials.trim(),
-        dimensions: prodDimensions.trim(),
-        images: prodImages,
-        variants: prodVariants,
-        totalStock,
-        badge: prodBadge.trim(),
-        newArrival: prodNewArrival,
-        bestSeller: prodBestSeller,
-        published: prodPublished,
-        salesCount: editingId
-          ? allProductsAdmin.find((p) => p.id === editingId)?.salesCount || 0
-          : 0,
-      },
-      !editingId,
-    );
-    setProdFormOpen(false);
+    try {
+      await saveStoreProduct(
+        {
+          id,
+          slug: slugifyText(prodTitle) || id,
+          sku: prodSku.trim().slice(0, 40),
+          title: prodTitle.trim().slice(0, 140),
+          category: prodCategory,
+          collection: prodCollection,
+          priceCents,
+          compareAtCents,
+          shortDesc: prodShortDesc.trim().slice(0, 260),
+          description: prodDesc.trim().slice(0, 3000),
+          materials: prodMaterials.trim().slice(0, 500),
+          dimensions: prodDimensions.trim().slice(0, 300),
+          images: prodImages.length > 0 ? prodImages : [ASSET_ACOUSTIC],
+          variants: prodVariants,
+          totalStock,
+          badge: prodBadge.trim().slice(0, 40),
+          newArrival: prodNewArrival,
+          bestSeller: prodBestSeller,
+          published: prodPublished,
+          salesCount: editingId
+            ? allProductsAdmin.find((p) => p.id === editingId)?.salesCount || 0
+            : 0,
+        },
+        !editingId,
+      );
+      setProdFormOpen(false);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Unable to save product.');
+    }
   };
 
   const handleCreateCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
+    const cleanedCode = couponCode.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+    if (cleanedCode.length < 2) {
+      showToast('Coupon code must contain at least 2 alphanumeric characters.');
+      return;
+    }
     const rawVal = Number(couponValue || 0);
-    await saveCoupon({
-      code: couponCode.trim().toUpperCase(),
-      type: couponType,
-      value: couponType === 'percent' ? Math.min(90, Math.max(1, rawVal)) : Math.max(100, rawVal * 100),
-      minSubtotalCents: Math.max(0, Math.round(Number(couponMinDollars || 0) * 100)),
-      active: true,
-      description: couponDesc.trim() || 'Promotional storefront discount',
-    });
-    setCouponCode('');
-    setCouponDesc('');
+    try {
+      await saveCoupon({
+        code: cleanedCode.slice(0, 40),
+        type: couponType,
+        value: couponType === 'percent' ? Math.min(90, Math.max(1, rawVal)) : Math.max(100, rawVal * 100),
+        minSubtotalCents: Math.max(0, Math.round(Number(couponMinDollars || 0) * 100)),
+        active: true,
+        description: couponDesc.trim().slice(0, 200) || 'Promotional storefront discount',
+      });
+      setCouponCode('');
+      setCouponDesc('');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Unable to save coupon.');
+    }
   };
 
   const handleSaveCms = async (e: React.FormEvent) => {
     e.preventDefault();
-    await saveStoreSettings(cmsDraft);
+    try {
+      await saveStoreSettings(cmsDraft);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Unable to save storefront settings.');
+    }
   };
 
   return (
@@ -569,6 +597,8 @@ export function AdminDashboardPage() {
                       <input
                         type="text"
                         required
+                        minLength={2}
+                        maxLength={140}
                         value={prodTitle}
                         onChange={(e) => setProdTitle(e.target.value)}
                         className="mt-1 h-10 w-full border border-[#CFC8BA] px-3 text-sm"
@@ -579,6 +609,8 @@ export function AdminDashboardPage() {
                       <input
                         type="text"
                         required
+                        minLength={2}
+                        maxLength={40}
                         value={prodSku}
                         onChange={(e) => setProdSku(e.target.value)}
                         className="mt-1 h-10 w-full border border-[#CFC8BA] px-3 font-mono text-sm"

@@ -78,7 +78,7 @@ export function Navbar() {
     e.preventDefault();
     const q = searchQuery.trim();
     setSearchOpen(false);
-    navigate(q ? `/shop?q=${encodeURIComponent(q)}` : '/shop');
+    navigate(q ? `/search?q=${encodeURIComponent(q)}` : '/search');
   };
 
   return (
@@ -184,14 +184,14 @@ export function Navbar() {
             type="button"
             onClick={() => {
               setMegaMenuOpen(false);
-              navigate('/account');
+              navigate(user ? '/account' : '/login');
             }}
-            aria-label="Customer account"
+            aria-label={user ? 'Customer account' : 'Sign in'}
             className="inline-flex h-9 items-center gap-1.5 px-2 text-xs font-medium tracking-[0.06em] text-[#161513] transition-colors hover:text-[#8B5E34] whitespace-nowrap shrink-0"
           >
             <UserIcon className="h-4 w-4" />
             <span className="hidden md:inline">
-              {user ? user.displayName?.split(' ')[0] || 'Account' : 'Account'}
+              {user ? user.displayName?.split(' ')[0] || 'Account' : 'Sign In'}
             </span>
           </button>
 
@@ -199,7 +199,7 @@ export function Navbar() {
             type="button"
             onClick={() => {
               setMegaMenuOpen(false);
-              navigate('/account?tab=wishlist');
+              navigate('/wishlist');
             }}
             aria-label="Wishlist"
             className="hidden h-9 items-center gap-1 px-2 text-xs font-medium text-[#161513] transition-colors hover:text-[#8B5E34] sm:inline-flex whitespace-nowrap shrink-0"
@@ -269,7 +269,7 @@ export function Navbar() {
                   type="button"
                   onClick={() => {
                     setMegaMenuOpen(false);
-                    navigate(`/shop?collection=${encodeURIComponent(col.name)}`);
+                    navigate(`/collections/${col.id}`);
                   }}
                   className="group border border-[#E2DDD3] bg-white p-2.5 text-left transition-colors hover:border-[#161513]"
                 >
@@ -342,7 +342,7 @@ export function Navbar() {
                       type="button"
                       onClick={() => {
                         setSearchOpen(false);
-                        navigate(`/product/${p.slug}`);
+                        navigate(`/products/${p.slug}`);
                       }}
                       className="flex items-center gap-3 border border-[#E2DDD3] bg-white p-2 text-left transition-colors hover:border-[#161513]"
                     >
@@ -387,7 +387,7 @@ export function Navbar() {
                 </button>
               </div>
 
-              <div className="mt-6 flex flex-col gap-3.5">
+              <div className="mt-6 flex flex-col gap-3 overflow-y-auto pr-1">
                 {NAV_LINKS.map((item) => (
                   <button
                     key={item.path}
@@ -402,17 +402,26 @@ export function Navbar() {
                     <ArrowRight className="h-4 w-4 text-[#8B8478]" />
                   </button>
                 ))}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    navigate('/account');
-                  }}
-                  className="flex items-center justify-between border-b border-[#EFECE4] pb-2.5 text-left text-[15px] font-medium text-[#161513]"
-                >
-                  <span>Customer Account</span>
-                  <ArrowRight className="h-4 w-4 text-[#8B8478]" />
-                </button>
+                {[
+                  {label: 'Search Catalog', path: '/search'},
+                  {label: `Wishlist (${wishlistIds.length})`, path: '/wishlist'},
+                  {label: 'Track Order', path: '/track-order'},
+                  {label: 'FAQ', path: '/faq'},
+                  {label: user ? 'My Account' : 'Sign In / Register', path: user ? '/account' : '/login'},
+                ].map((extra) => (
+                  <button
+                    key={extra.path}
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      navigate(extra.path);
+                    }}
+                    className="flex items-center justify-between border-b border-[#EFECE4] pb-2.5 text-left text-[14px] font-medium text-[#59544C]"
+                  >
+                    <span>{extra.label}</span>
+                    <ArrowRight className="h-4 w-4 text-[#8B8478]" />
+                  </button>
+                ))}
                 {isAdmin && (
                   <button
                     type="button"

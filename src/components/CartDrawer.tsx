@@ -104,7 +104,7 @@ export function CartDrawer() {
                     type="button"
                     onClick={() => {
                       setCartDrawerOpen(false);
-                      navigate(`/product/${item.slug}`);
+                      navigate(`/products/${item.slug}`);
                     }}
                     className="h-20 w-24 shrink-0 border border-[#E2DDD3]"
                   >
@@ -118,7 +118,7 @@ export function CartDrawer() {
                           type="button"
                           onClick={() => {
                             setCartDrawerOpen(false);
-                            navigate(`/product/${item.slug}`);
+                            navigate(`/products/${item.slug}`);
                           }}
                           className="text-left text-sm font-semibold text-[#161513] hover:text-[#8B5E34]"
                         >

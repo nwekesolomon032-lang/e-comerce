@@ -73,6 +73,11 @@ export function Footer() {
                     Best Sellers
                   </button>
                 </li>
+                <li>
+                  <button type="button" onClick={() => navigate('/search')} className="hover:text-white">
+                    Search Catalog
+                  </button>
+                </li>
               </ul>
             </div>
 
@@ -87,18 +92,28 @@ export function Footer() {
                   </button>
                 </li>
                 <li>
+                  <button type="button" onClick={() => navigate('/wishlist')} className="hover:text-white">
+                    Wishlist
+                  </button>
+                </li>
+                <li>
                   <button type="button" onClick={() => navigate('/cart')} className="hover:text-white">
                     Shopping Bag
                   </button>
                 </li>
                 <li>
-                  <button type="button" onClick={() => navigate('/shipping-returns')} className="hover:text-white">
-                    Shipping & Returns
+                  <button type="button" onClick={() => navigate('/track-order')} className="hover:text-white">
+                    Track Order
+                  </button>
+                </li>
+                <li>
+                  <button type="button" onClick={() => navigate('/faq')} className="hover:text-white">
+                    FAQ
                   </button>
                 </li>
                 <li>
                   <button type="button" onClick={() => navigate('/contact')} className="hover:text-white">
-                    Support & Concierge
+                    Contact Us
                   </button>
                 </li>
               </ul>
@@ -106,16 +121,26 @@ export function Footer() {
 
             <div>
               <h3 className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#8B8478]">
-                Studio
+                Studio & Legal
               </h3>
               <ul className="mt-4 space-y-2.5 text-sm text-[#DED8CC]">
                 <li>
                   <button type="button" onClick={() => navigate('/about')} className="hover:text-white">
-                    Our Philosophy
+                    About VEYORA
                   </button>
                 </li>
                 <li>
-                  <button type="button" onClick={() => navigate('/privacy')} className="hover:text-white">
+                  <button type="button" onClick={() => navigate('/shipping-policy')} className="hover:text-white">
+                    Shipping Policy
+                  </button>
+                </li>
+                <li>
+                  <button type="button" onClick={() => navigate('/returns-policy')} className="hover:text-white">
+                    Returns Policy
+                  </button>
+                </li>
+                <li>
+                  <button type="button" onClick={() => navigate('/privacy-policy')} className="hover:text-white">
                     Privacy Policy
                   </button>
                 </li>

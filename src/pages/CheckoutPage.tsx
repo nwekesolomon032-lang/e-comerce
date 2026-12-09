@@ -9,11 +9,12 @@ import {
   Tag,
   Truck,
 } from 'lucide-react';
-import {doc, getDoc, serverTimestamp, setDoc, updateDoc} from 'firebase/firestore';
+import {doc, serverTimestamp, setDoc, updateDoc} from 'firebase/firestore';
+import {Breadcrumbs} from '../components/Breadcrumbs';
 import {StudioImage} from '../components/StudioImage';
 import {useStore} from '../context/StoreContext';
 import {db, handleFirestoreError, OperationType} from '../lib/firebase';
-import type {ShippingAddress, StoreOrder} from '../types/store';
+import type {ShippingAddress} from '../types/store';
 import {formatMoneyExact} from '../utils/currency';
 
 export function CheckoutPage() {
@@ -43,9 +44,6 @@ export function CheckoutPage() {
   const returnOrderId = queryParams.get('order_id');
 
   const [stripeConfigured, setStripeConfigured] = useState<boolean | null>(null);
-  const [verifyingSession, setVerifyingSession] = useState(false);
-  const [verifiedReceipt, setVerifiedReceipt] = useState<StoreOrder | null>(null);
-  const [verificationError, setVerificationError] = useState('');
 
   const [deliveryMethod, setDeliveryMethod] = useState<'standard' | 'express'>('standard');
   const [paymentMethod, setPaymentMethod] = useState<'stripe' | 'pay_on_delivery'>('stripe');
@@ -117,62 +115,13 @@ export function CheckoutPage() {
     }
   }, [customerAddresses]);
 
-  // Verify returning Stripe Checkout Session server-side
+  // Forward legacy /checkout?payment_status=success links to dedicated /order-confirmation page
   useEffect(() => {
     if (returnStatus !== 'success' || !returnSessionId || !returnOrderId) return;
-    if (!user) return;
-
-    let cancelled = false;
-    const verify = async () => {
-      setVerifyingSession(true);
-      setVerificationError('');
-      try {
-        const res = await fetch(
-          `/api/payments/verify-session?session_id=${encodeURIComponent(returnSessionId)}`,
-        );
-        const data = (await res.json()) as {
-          verified?: boolean;
-          paymentStatus?: string;
-          message?: string;
-        };
-
-        if (!res.ok || !data.verified) {
-          if (!cancelled) {
-            setVerificationError(
-              data.message || 'Payment verification with Stripe could not be confirmed.',
-            );
-          }
-          return;
-        }
-
-        const orderRef = doc(db, 'storeOrders', returnOrderId);
-        await updateDoc(orderRef, {
-          paymentStatus: 'paid',
-          paymentSessionId: returnSessionId,
-          updatedAt: serverTimestamp(),
-        });
-
-        const snap = await getDoc(orderRef);
-        if (!cancelled && snap.exists()) {
-          setVerifiedReceipt({id: snap.id, ...(snap.data() as Omit<StoreOrder, 'id'>)});
-          clearCart();
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setVerificationError(
-            err instanceof Error ? err.message : 'Unable to finalize verified order.',
-          );
-        }
-      } finally {
-        if (!cancelled) setVerifyingSession(false);
-      }
-    };
-
-    void verify();
-    return () => {
-      cancelled = true;
-    };
-  }, [returnStatus, returnSessionId, returnOrderId, user]);
+    navigate(
+      `/order-confirmation?payment_status=success&session_id=${encodeURIComponent(returnSessionId)}&order_id=${encodeURIComponent(returnOrderId)}`,
+    );
+  }, [returnStatus, returnSessionId, returnOrderId, navigate]);
 
   const standardShipping =
     cartSubtotalCents >= settings.freeShippingThresholdCents ? 0 : settings.standardShippingCents;
@@ -260,35 +209,11 @@ export function CheckoutPage() {
         handleFirestoreError(err, OperationType.CREATE, `storeOrders/${orderId}`);
       }
 
-      // 2A. Studio Invoice / Pay on Delivery completes reservation directly with honest pending_payment status
+      // 2A. Studio Invoice / Pay on Delivery completes reservation directly and opens /order-confirmation
       if (paymentMethod === 'pay_on_delivery') {
-        const snap = await getDoc(doc(db, 'storeOrders', orderId));
-        if (snap.exists()) {
-          setVerifiedReceipt({id: snap.id, ...(snap.data() as Omit<StoreOrder, 'id'>)});
-        } else {
-          setVerifiedReceipt({
-            id: orderId,
-            customerId: user.uid,
-            customerEmail: customerEmail.trim() || user.email || '',
-            customerName: address.fullName.trim(),
-            orderNumber,
-            items: cartItems,
-            subtotalCents: cartSubtotalCents,
-            discountCents,
-            shippingCents,
-            totalCents,
-            couponCode: appliedCoupon?.code || '',
-            deliveryMethod,
-            shippingAddress: address,
-            paymentStatus: 'pending_payment',
-            paymentProvider: 'pay_on_delivery',
-            paymentSessionId: '',
-            fulfillmentStatus: 'processing',
-            trackingNumber: '',
-          });
-        }
         clearCart();
         setSubmitting(false);
+        navigate(`/order-confirmation?order_id=${encodeURIComponent(orderId)}`);
         return;
       }
 
@@ -345,93 +270,12 @@ export function CheckoutPage() {
     }
   };
 
-  // Loading Stripe Return Verification
-  if (verifyingSession) {
-    return (
-      <div className="mx-auto max-w-[700px] px-5 py-24 text-center">
-        <Loader2 className="mx-auto h-10 w-10 animate-spin text-[#1E4638]" />
-        <h1 className="mt-5 font-serif text-3xl text-[#161513]">
-          Verifying Payment with Stripe
-        </h1>
-        <p className="mt-2 text-sm text-[#59544C]">
-          Confirming settled funds with the payment provider before issuing your workshop receipt...
-        </p>
-      </div>
-    );
-  }
-
-  // Verified or Reserved Order Confirmation Screen
-  if (verifiedReceipt) {
-    const isInvoiceOrder = verifiedReceipt.paymentProvider === 'pay_on_delivery';
-    return (
-      <div className="mx-auto max-w-[820px] px-5 py-16 sm:px-8">
-        <div className="border border-[#CFC8BA] bg-white p-8 sm:p-10">
-          <div className="flex items-center gap-3 text-[#1E4638]">
-            <CheckCircle2 className="h-7 w-7" />
-            <span className="text-xs font-semibold uppercase tracking-[0.16em]">
-              {isInvoiceOrder
-                ? 'Reserved · Payment Due on Delivery / Studio Invoice'
-                : 'Payment Verified via Stripe'}
-            </span>
-          </div>
-          <h1 className="mt-4 font-serif text-4xl font-medium text-[#161513]">
-            Order {verifiedReceipt.orderNumber} Confirmed
-          </h1>
-          <p className="mt-3 text-sm leading-relaxed text-[#59544C]">
-            {isInvoiceOrder
-              ? `Thank you, ${verifiedReceipt.customerName}. Your studio order has been logged for fulfillment with payment due upon courier delivery or studio invoice settlement.`
-              : `Thank you, ${verifiedReceipt.customerName}. Your payment has cleared and your pieces are queued for inspection and insured dispatch.`}
-          </p>
-
-          <div className="mt-8 divide-y divide-[#E2DDD3] border-y border-[#E2DDD3]">
-            {verifiedReceipt.items.map((item) => (
-              <div
-                key={`${item.productId}-${item.variantId}`}
-                className="flex items-center justify-between py-3 text-sm"
-              >
-                <div>
-                  <p className="font-medium text-[#161513]">
-                    {item.title} × {item.quantity}
-                  </p>
-                  <p className="text-xs text-[#59544C]">{item.variantLabel}</p>
-                </div>
-                <span className="font-mono tabular-nums text-[#161513]">
-                  {formatMoneyExact(item.priceCents * item.quantity)}
-                </span>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-6 flex items-center justify-between text-base font-semibold text-[#161513]">
-            <span>{isInvoiceOrder ? 'Amount Due on Delivery / Invoice' : 'Total Paid'}</span>
-            <span className="font-mono tabular-nums">
-              {formatMoneyExact(verifiedReceipt.totalCents)}
-            </span>
-          </div>
-
-          <div className="mt-8 flex flex-wrap gap-3">
-            <button
-              type="button"
-              onClick={() => navigate('/account?tab=orders')}
-              className="bg-[#161513] px-6 py-3 text-xs font-medium uppercase tracking-[0.14em] text-[#F8F6F2] hover:bg-[#1E4638]"
-            >
-              View Order History
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/shop')}
-              className="border border-[#CFC8BA] px-6 py-3 text-xs font-medium uppercase tracking-[0.14em] text-[#161513]"
-            >
-              Continue Shopping
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="mx-auto max-w-[1380px] px-5 py-12 sm:px-8 lg:py-16">
+      <Breadcrumbs
+        items={[{label: 'Shopping Bag', to: '/cart'}, {label: 'Checkout'}]}
+        className="mb-6"
+      />
       <div className="border-b border-[#E2DDD3] pb-6">
         <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#8B5E34]">
           Encrypted Checkout
@@ -447,13 +291,6 @@ export function CheckoutPage() {
           <p>
             Stripe checkout was cancelled before payment completed. Your shopping bag remains intact so you may review or retry at any time.
           </p>
-        </div>
-      )}
-
-      {verificationError && (
-        <div className="mt-6 flex items-start gap-3 border border-[#DC2626] bg-[#FEE2E2] p-4 text-sm text-[#991B1B]">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-          <p>{verificationError}</p>
         </div>
       )}
 
@@ -484,7 +321,9 @@ export function CheckoutPage() {
                   </p>
                   <button
                     type="button"
-                    onClick={() => void signInWithGoogle()}
+                    onClick={() => {
+                      void signInWithGoogle().catch(() => {});
+                    }}
                     className="shrink-0 bg-[#161513] px-5 py-2.5 text-xs font-medium uppercase tracking-[0.12em] text-[#F8F6F2] hover:bg-[#1E4638]"
                   >
                     Sign In with Google
@@ -503,6 +342,8 @@ export function CheckoutPage() {
                     <input
                       type="email"
                       required
+                      minLength={5}
+                      maxLength={160}
                       value={customerEmail}
                       onChange={(e) => setCustomerEmail(e.target.value)}
                       className="mt-1 h-10 w-full border border-[#CFC8BA] px-3 text-sm focus:border-[#161513] focus:outline-none"
@@ -541,6 +382,8 @@ export function CheckoutPage() {
                   <input
                     type="text"
                     required
+                    minLength={2}
+                    maxLength={120}
                     value={address.fullName}
                     onChange={(e) => setAddress({...address, fullName: e.target.value})}
                     className="mt-1 h-10 w-full border border-[#CFC8BA] px-3 text-sm focus:border-[#161513] focus:outline-none"
@@ -551,6 +394,7 @@ export function CheckoutPage() {
                   <input
                     type="tel"
                     required
+                    maxLength={40}
                     value={address.phone}
                     onChange={(e) => setAddress({...address, phone: e.target.value})}
                     placeholder="+1 212 555 0199"
@@ -562,6 +406,8 @@ export function CheckoutPage() {
                   <input
                     type="text"
                     required
+                    minLength={3}
+                    maxLength={180}
                     value={address.line1}
                     onChange={(e) => setAddress({...address, line1: e.target.value})}
                     className="mt-1 h-10 w-full border border-[#CFC8BA] px-3 text-sm focus:border-[#161513] focus:outline-none"
@@ -571,6 +417,7 @@ export function CheckoutPage() {
                   <label className="block text-xs text-[#59544C]">Apartment / Suite (Optional)</label>
                   <input
                     type="text"
+                    maxLength={180}
                     value={address.line2}
                     onChange={(e) => setAddress({...address, line2: e.target.value})}
                     className="mt-1 h-10 w-full border border-[#CFC8BA] px-3 text-sm focus:border-[#161513] focus:outline-none"
@@ -581,6 +428,8 @@ export function CheckoutPage() {
                   <input
                     type="text"
                     required
+                    minLength={2}
+                    maxLength={100}
                     value={address.city}
                     onChange={(e) => setAddress({...address, city: e.target.value})}
                     className="mt-1 h-10 w-full border border-[#CFC8BA] px-3 text-sm focus:border-[#161513] focus:outline-none"
@@ -591,6 +440,8 @@ export function CheckoutPage() {
                   <input
                     type="text"
                     required
+                    minLength={2}
+                    maxLength={30}
                     value={address.postalCode}
                     onChange={(e) => setAddress({...address, postalCode: e.target.value})}
                     className="mt-1 h-10 w-full border border-[#CFC8BA] px-3 font-mono text-sm focus:border-[#161513] focus:outline-none"
@@ -601,6 +452,8 @@ export function CheckoutPage() {
                   <input
                     type="text"
                     required
+                    minLength={2}
+                    maxLength={80}
                     value={address.country}
                     onChange={(e) => setAddress({...address, country: e.target.value})}
                     className="mt-1 h-10 w-full border border-[#CFC8BA] px-3 text-sm focus:border-[#161513] focus:outline-none"

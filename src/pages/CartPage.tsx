@@ -1,5 +1,6 @@
 import React, {useState} from 'react';
 import {ArrowRight, Minus, Plus, ShoppingBag, Tag, Trash2, X} from 'lucide-react';
+import {Breadcrumbs} from '../components/Breadcrumbs';
 import {StudioImage} from '../components/StudioImage';
 import {useStore} from '../context/StoreContext';
 import {formatMoneyExact} from '../utils/currency';
@@ -59,7 +60,9 @@ export function CartPage() {
   }
 
   return (
-    <div className="mx-auto max-w-[1380px] px-5 py-12 sm:px-8 lg:py-16">
+    <div className="mx-auto max-w-[1380px] px-5 py-10 sm:px-8 lg:py-14">
+      <Breadcrumbs items={[{label: 'Shopping Bag'}]} className="mb-6" />
+
       <div className="border-b border-[#E2DDD3] pb-6">
         <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#8B5E34]">
           Order Review
@@ -79,7 +82,7 @@ export function CartPage() {
                 <div className="flex items-center gap-5">
                   <button
                     type="button"
-                    onClick={() => navigate(`/product/${item.slug}`)}
+                    onClick={() => navigate(`/products/${item.slug}`)}
                     className="h-24 w-28 shrink-0 border border-[#E2DDD3]"
                   >
                     <StudioImage src={item.image} alt={item.title} containerClassName="h-full w-full" />
@@ -88,7 +91,7 @@ export function CartPage() {
                     <p className="font-mono text-[11px] text-[#8B8478]">{item.sku}</p>
                     <button
                       type="button"
-                      onClick={() => navigate(`/product/${item.slug}`)}
+                      onClick={() => navigate(`/products/${item.slug}`)}
                       className="mt-0.5 text-base font-semibold text-[#161513] hover:text-[#8B5E34]"
                     >
                       {item.title}

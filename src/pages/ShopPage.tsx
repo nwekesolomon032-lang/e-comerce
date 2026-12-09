@@ -1,5 +1,6 @@
 import React, {useMemo, useState, useEffect} from 'react';
 import {RotateCcw, Search, SlidersHorizontal} from 'lucide-react';
+import {Breadcrumbs} from '../components/Breadcrumbs';
 import {ProductCard} from '../components/ProductCard';
 import {useStore} from '../context/StoreContext';
 import {STORE_CATEGORIES, STORE_COLLECTIONS} from '../data/catalogData';
@@ -112,7 +113,9 @@ export function ShopPage({mode = 'all'}: ShopPageProps) {
       : 'Browse every active VEYORA edition by discipline, material finish, price, and availability.';
 
   return (
-    <div className="mx-auto max-w-[1380px] px-5 py-12 sm:px-8 lg:py-16">
+    <div className="mx-auto max-w-[1380px] px-5 py-10 sm:px-8 lg:py-14">
+      <Breadcrumbs items={[{label: pageHeading}]} className="mb-6" />
+
       {/* Page Header */}
       <div className="border-b border-[#E2DDD3] pb-8">
         <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#8B5E34]">
